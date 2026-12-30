@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { vi, describe, test, beforeEach, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useConfig, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { OpenmrsDatePicker, useConfig, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { type MedicationDispense, MedicationDispenseStatus } from '../types';
 import MedicationDispenseReview from './medication-dispense-review.component';
 import { useProviders } from '../medication-dispense/medication-dispense.resource';
@@ -275,5 +275,24 @@ describe('Medication Dispense Review Component tests', () => {
 
     expect(screen.getByRole('spinbutton', { name: /quantity/i })).toHaveValue(null);
     expect(screen.getByRole('spinbutton', { name: /dose/i })).toHaveValue(null);
+  });
+  test('clearing part of the dispense date does not change it to today', () => {
+    const mockUpdate = vi.fn();
+    render(
+      <MedicationDispenseReview
+        medicationDispense={medicationDispense}
+        updateMedicationDispense={mockUpdate}
+        isFreeTextDosage={false}
+        setIsFreeTextDosage={() => {}}
+        quantityRemaining={30}
+        quantityDispensed={30}
+      />,
+    );
+
+    // the date picker reports undefined while part of the date is empty
+    const { onChange } = vi.mocked(OpenmrsDatePicker).mock.lastCall[0];
+    act(() => onChange(undefined));
+
+    expect(mockUpdate).toHaveBeenLastCalledWith({ whenHandedOver: undefined });
   });
 });

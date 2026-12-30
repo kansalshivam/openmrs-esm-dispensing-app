@@ -100,6 +100,7 @@ const createMockMedicationDispense = (): MedicationDispense => ({
     value: 30,
     code: '385055001',
   },
+  whenHandedOver: '2026-03-26T10:00:00.000Z',
   dosageInstruction: [
     {
       timing: {
@@ -441,6 +442,12 @@ describe('DispenseForm - Quantity and dose validation', () => {
     const medicationDispense = createMockMedicationDispense();
     medicationDispense.dosageInstruction[0].doseAndRate[0].doseQuantity.value = value;
     renderWith(medicationDispense);
+
+    expect(screen.getByRole('button', { name: /dispense prescription/i })).toBeDisabled();
+  });
+
+  test('disables dispensing while the dispense date is empty', () => {
+    renderWith({ ...createMockMedicationDispense(), whenHandedOver: undefined });
 
     expect(screen.getByRole('button', { name: /dispense prescription/i })).toBeDisabled();
   });

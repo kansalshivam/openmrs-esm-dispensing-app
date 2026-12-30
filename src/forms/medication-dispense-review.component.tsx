@@ -628,6 +628,11 @@ const MedicationDispenseReview: React.FC<MedicationDispenseReviewProps> = ({
           minDate={prescriptionDate ? dayjs(prescriptionDate).startOf('day').toDate() : null}
           maxDate={dayjs().toDate()}
           onChange={(input) => {
+            // the date picker reports no date while part of it is empty
+            if (!input) {
+              updateMedicationDispense({ whenHandedOver: undefined });
+              return;
+            }
             const currentDate = medicationDispense.whenHandedOver ? dayjs(medicationDispense.whenHandedOver) : null;
             const selectedDate = dayjs(input);
             updateMedicationDispense({
@@ -636,7 +641,9 @@ const MedicationDispenseReview: React.FC<MedicationDispenseReviewProps> = ({
                 : selectedDate.toISOString(), // to preserve any time component, only update if the day actually changes
             });
           }}
-          value={dayjs(medicationDispense.whenHandedOver).toDate()}></OpenmrsDatePicker>
+          value={
+            medicationDispense.whenHandedOver ? dayjs(medicationDispense.whenHandedOver).toDate() : undefined
+          }></OpenmrsDatePicker>
 
         {providersPlusCurrentUser && (
           <ResponsiveWrapper>
