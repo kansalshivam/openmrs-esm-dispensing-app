@@ -57,10 +57,11 @@ const PrescriptionsTable: React.FC<PrescriptionsTableProps> = ({
     config.refreshInterval,
   );
 
-  // reset back to page 1 whenever search term changes
+  // reset back to page 1 whenever the search term or the selected locations change
+  const locationIds = locations?.map((location) => location.id).join(',');
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearchTerm]);
+  }, [debouncedSearchTerm, locationIds]);
 
   // dynamic status keys we need to maintain
   // t('active', 'Active')
