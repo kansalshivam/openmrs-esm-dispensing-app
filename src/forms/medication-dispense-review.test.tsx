@@ -172,8 +172,8 @@ const medicationDispense: MedicationDispense = {
   },
 };
 
-const StatefulReview = () => {
-  const [dispense, setDispense] = useState<MedicationDispense>(medicationDispense);
+const StatefulReview = ({ initialDispense = medicationDispense }: { initialDispense?: MedicationDispense }) => {
+  const [dispense, setDispense] = useState<MedicationDispense>(initialDispense);
   return (
     <MedicationDispenseReview
       medicationDispense={dispense}
@@ -275,5 +275,31 @@ describe('Medication Dispense Review Component tests', () => {
 
     expect(screen.getByRole('spinbutton', { name: /quantity/i })).toHaveValue(null);
     expect(screen.getByRole('spinbutton', { name: /dose/i })).toHaveValue(null);
+  });
+  test('choosing a formulation works when the prescription names no formulation', async () => {
+    const user = userEvent.setup();
+    mockUseConfig.mockReturnValue({
+      dispenseBehavior: { allowModifyingPrescription: true, restrictTotalQuantityDispensed: false },
+      valueSets: { substitutionType: { uuid: '123' }, substitutionReason: { uuid: 'abc' } },
+    });
+    mockUseMedicationFormulations.mockReturnValue({
+      medicationFormulations: [formulation('tablet-uuid', 'Lamivudine 150mg tablet')],
+    });
+    render(
+      <StatefulReview
+        initialDispense={{
+          ...medicationDispense,
+          medicationReference: undefined,
+          medicationCodeableConcept: { coding: [{ code: 'lamivudine-concept', display: 'Lamivudine' }], text: '' },
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /edit formulation/i }));
+    await user.click(screen.getByRole('combobox', { name: /medication formulation/i }));
+    await user.click(screen.getByRole('option', { name: 'Lamivudine 150mg tablet' }));
+
+    expect(screen.getByText('Lamivudine 150mg tablet')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /medication formulation/i })).not.toBeInTheDocument();
   });
 });

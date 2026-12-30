@@ -231,7 +231,7 @@ const MedicationDispenseReview: React.FC<MedicationDispenseReviewProps> = ({
                 label={t('medicationFormulation', 'Medication Formulation')}
                 onChange={({ selectedItem }) => {
                   const typedItem = selectedItem;
-                  if ('Medication/' + typedItem.id !== medicationDispense.medicationReference.reference) {
+                  if ('Medication/' + typedItem.id !== medicationDispense.medicationReference?.reference) {
                     updateMedicationDispense({
                       medicationCodeableConcept: undefined,
                       medicationReference: {
