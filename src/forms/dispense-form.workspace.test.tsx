@@ -1,6 +1,6 @@
 import React from 'react';
 import { vi, describe, expect, test, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { showModal, useConfig, usePatient } from '@openmrs/esm-framework';
 import { type MedicationDispense, type MedicationRequestBundle, MedicationDispenseStatus } from '../types';
@@ -408,6 +408,49 @@ describe('DispenseForm - Complete Order Checkbox Auto-Default', () => {
 
     expect(mockShowModal).not.toHaveBeenCalled();
     expect(mockSaveMedicationDispense).toHaveBeenCalled();
+  });
+});
+
+describe('DispenseForm - Retry after a failed status update', () => {
+  test('updates the dispense that was already recorded instead of recording a second one', async () => {
+    const user = userEvent.setup();
+    mockSaveMedicationDispense.mockResolvedValue({
+      ok: true,
+      status: 201,
+      data: { id: 'recorded-dispense-uuid', status: 'completed' },
+    } as any);
+    mockUpdateMedicationRequestFulfillerStatus.mockRejectedValueOnce(new Error('Server error'));
+
+    render(
+      <DispenseForm
+        {...mockWorkspaceProps}
+        workspaceProps={{
+          medicationDispense: {
+            ...createMockMedicationDispense(),
+            authorizingPrescription: [{ reference: 'MedicationRequest/order-uuid', type: 'MedicationRequest' }],
+          },
+          medicationRequestBundle: createMockMedicationRequestBundle(0),
+          mode: 'enter',
+          patientUuid: 'patient-uuid',
+          encounterUuid: 'encounter-uuid',
+          quantityRemaining: 30,
+          quantityDispensed: 0,
+        }}
+        closeWorkspace={mockCloseWorkspace}
+      />,
+    );
+
+    const dispenseButton = screen.getByRole('button', { name: /dispense prescription/i });
+    await user.click(dispenseButton);
+    await waitFor(() => expect(dispenseButton).toBeEnabled());
+    expect(mockUpdateMedicationRequestFulfillerStatus).toHaveBeenCalledTimes(1);
+    expect(mockCloseWorkspace).not.toHaveBeenCalled();
+    expect(mockSaveMedicationDispense.mock.calls[0][0].id).toBeUndefined();
+
+    await user.click(dispenseButton);
+    expect(mockSaveMedicationDispense).toHaveBeenCalledTimes(2);
+    expect(mockSaveMedicationDispense.mock.calls[1][0].id).toBe('recorded-dispense-uuid');
+    await waitFor(() => expect(mockCloseWorkspace).toHaveBeenCalled());
   });
 });
 

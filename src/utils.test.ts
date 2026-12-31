@@ -898,6 +898,19 @@ describe('Util Tests', () => {
       ).toBe(MedicationRequestFulfillerStatus.completed);
     });
 
+    test('when the dispense was already saved but is not in the bundle yet should count it as a new one', () => {
+      newMedicationDispense.whenHandedOver = '2023-01-03T14:00:00-05:00';
+      newMedicationDispense.status = MedicationDispenseStatus.completed;
+      newMedicationDispense.quantity.value = 30;
+      expect(
+        computeNewFulfillerStatusAfterDispenseEvent(
+          { ...newMedicationDispense, id: 'saved-before-the-status-update-failed' },
+          { request: medicationRequest, dispenses: [] },
+          true,
+        ),
+      ).toBe(MedicationRequestFulfillerStatus.completed);
+    });
+
     test('when adding new dispense should return null if total dispensed less than total ordered and restrict total quantity dispensed config is true', () => {
       newMedicationDispense.extension[0].valueDateTime = '2023-01-03T14:00:00-05:00';
       newMedicationDispense.status = MedicationDispenseStatus.completed;

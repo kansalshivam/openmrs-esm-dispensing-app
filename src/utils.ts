@@ -160,8 +160,8 @@ export function computeNewFulfillerStatusAfterDispenseEvent(
   // add or edit the existing bundle as necessary
   let dispenses = [...medicationRequestBundle.dispenses];
 
-  if (!medicationDispense.id) {
-    // new dispense, add to the array
+  if (!dispenses.some((dispense) => dispense.id && dispense.id === medicationDispense.id)) {
+    // new dispense, or one recorded after the bundle was loaded, add to the array
     dispenses = [medicationDispense, ...dispenses];
   } else {
     // edited dispense, swap out

@@ -162,6 +162,10 @@ const DispenseForm: React.FC<Workspace2DefinitionProps<DispenseFormProps, {}, {}
     return saveMedicationDispense(medicationDispensePayload, MedicationDispenseStatus.completed, abortController)
       .then((response) => {
         if (response.ok) {
+          // the dispense is recorded now, so a retry after a failed step below has to update it, not add a second one
+          if (!medicationDispensePayload.id && response.data?.id) {
+            updateMedicationDispense({ id: response.data.id });
+          }
           if (config.completeOrderWithThisDispense && shouldCompleteOrder) {
             return updateMedicationRequestFulfillerStatus(
               getUuidFromReference(
