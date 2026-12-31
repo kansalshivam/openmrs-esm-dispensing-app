@@ -35,6 +35,7 @@ import {
   getUuidFromReference,
   markEncounterAsStale,
   revalidate,
+  roundQuantity,
   sortMedicationDispensesByWhenHandedOver,
 } from '../utils';
 import { type PharmacyConfig } from '../config-schema';
@@ -181,9 +182,10 @@ const MedicationDispenseActionMenu: React.FC<MedicationDispenseActionMenuProps> 
       let quantityRemaining = null;
       let quantityDispensed = null;
       if (config.dispenseBehavior.restrictTotalQuantityDispensed) {
-        quantityRemaining =
+        quantityRemaining = roundQuantity(
           computeQuantityRemaining(medicationRequestBundle) +
-          (medicationDispense?.quantity ? medicationDispense.quantity.value : 0);
+            (medicationDispense?.quantity ? medicationDispense.quantity.value : 0),
+        );
         if (medicationRequestBundle.dispenses) {
           quantityDispensed = computeTotalQuantityDispensed(medicationRequestBundle.dispenses);
         }

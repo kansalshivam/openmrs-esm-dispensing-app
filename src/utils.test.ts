@@ -20,6 +20,7 @@ import {
   computeNewFulfillerStatusAfterDelete,
   computeNewFulfillerStatusAfterDispenseEvent,
   computePrescriptionStatus,
+  computeFulfillerStatus,
   computeQuantityRemaining,
   computeTotalQuantityDispensed,
   computeTotalQuantityOrdered,
@@ -1461,6 +1462,30 @@ describe('Util Tests', () => {
         ])
       ).toThrow(Error);
     });*/
+  });
+
+  describe('decimal quantities', () => {
+    const bundle = (ordered: number, dispensed: Array<number>) =>
+      ({
+        request: { dispenseRequest: { quantity: { value: ordered, code: 'ml' } } },
+        dispenses: dispensed.map((value) => ({
+          quantity: { value, code: 'ml' },
+          status: MedicationDispenseStatus.completed,
+        })),
+      }) as unknown as MedicationRequestBundle;
+
+    test('leaves exactly what was not dispensed yet', () => {
+      expect(computeQuantityRemaining(bundle(1.2, [1]))).toBe(0.2);
+      expect(computeQuantityRemaining(bundle(2.4, [0.8, 0.8]))).toBe(0.8);
+    });
+
+    test('completes the order when the parts add up to the quantity ordered', () => {
+      expect(computeFulfillerStatus(bundle(0.8, [0.7, 0.1]), true)).toBe(MedicationRequestFulfillerStatus.completed);
+    });
+
+    test('adds up the quantities dispensed', () => {
+      expect(computeTotalQuantityDispensed(bundle(1, [0.1, 0.2]).dispenses)).toBe(0.3);
+    });
   });
 
   describe('test computeTotalQuantityDispensed', () => {

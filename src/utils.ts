@@ -279,9 +279,9 @@ export function computeQuantityRemaining(medicationRequestBundle: MedicationRequ
       throw new Error(unitsDontMatchErrorMessage);
     }
 
-    return (
+    return roundQuantity(
       computeTotalQuantityOrdered(medicationRequestBundle.request) -
-      computeTotalQuantityDispensed(medicationRequestBundle.dispenses)
+        computeTotalQuantityDispensed(medicationRequestBundle.dispenses),
     );
   }
   return 0;
@@ -299,10 +299,18 @@ export function computeTotalQuantityDispensed(medicationDispenses: Array<Medicat
     const quantity = medicationDispenses
       .map((medicationDispense) => (medicationDispense.quantity?.value ? medicationDispense.quantity?.value : 0))
       .reduce((acc, currentValue) => acc + currentValue, 0);
-    return quantity;
+    return roundQuantity(quantity);
   } else {
     return 0;
   }
+}
+
+/**
+ * Removes the error that adding or subtracting decimals leaves, e.g. 1.2 - 1 = 0.19999999999999996
+ * @param quantity
+ */
+export function roundQuantity(quantity: number): number {
+  return Math.round(quantity * 1e6) / 1e6;
 }
 
 /**
